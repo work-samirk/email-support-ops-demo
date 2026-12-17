@@ -54,8 +54,8 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const pad = n => String(n).padStart(2, '0');
 
-/* ---- time (IST). The demo clock starts at 12 Nov 2026 23:17:00 IST ---- */
-const T0 = Date.UTC(2026, 10, 12, 17, 47, 0), W0 = Date.now();
+/* ---- time (IST). The demo clock starts at 17 Dec 2026 11:17:00 IST ---- */
+const T0 = Date.UTC(2026, 11, 17, 5, 47, 0), W0 = Date.now();
 const now = () => T0 + (Date.now() - W0);
 const toMs = iso => { const [d, t] = iso.split('T'); const [y, m, dd] = d.split('-').map(Number); const [h, mi] = t.split(':').map(Number); return Date.UTC(y, m - 1, dd, h, mi) - 19800000; };
 const P = ms => { const x = new Date(ms + 19800000); return { y: x.getUTCFullYear(), mo: x.getUTCMonth(), d: x.getUTCDate(), h: x.getUTCHours(), mi: x.getUTCMinutes(), s: x.getUTCSeconds(), wd: x.getUTCDay() }; };
@@ -117,8 +117,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(
 APP.openDrawer = openDrawer; APP.closeDrawer = closeDrawer;
 
 /* ---- Overview ---- */
-const HOURLY = [7, 5, 5, 1, 7, 2, 1, 2, 6, 10, 12, 56, 49, 57, 44, 74, 66, 97, 71, 48, 44, 19, 3];
-const HLAB = ['23:00', ...Array.from({ length: 22 }, (_, i) => pad(i) + ':00')];
+const HOURLY = [], HLAB = [];
+{ const h0 = Math.floor((now() + 19800000) / 3600000) * 3600000 - 19800000;
+  for (let i = 23; i >= 0; i--) { const a = h0 - i * 3600000; HLAB.push(pad(P(a).h) + ':00'); HOURLY.push(R.filter(r => r.ts >= a && r.ts < a + 3600000).length); } }
 const kpi = (l, v, ic, t) => `<div class="card kpi"><div><div class="l">${l}</div><div class="v">${v}</div></div><div class="tile t-${t}">${I(ic, 20)}</div></div>`;
 const statusPill = w => `<span class="sp sp-${w}">${w}</span>`;
 APP.statusPill = statusPill;
@@ -126,9 +127,9 @@ APP.pages.overview = {
   title: 'Overview',
   render() {
     const rec = R.slice(0, 10);
-    return `<div class="kpis">${kpi('Emails Processed', 77946, 'mail', 'blue')}${kpi('Success Rate', '99.8%', 'checkc', 'green')}${kpi('Avg Time', '40.9s', 'clock', 'yellow')}${kpi('P95 Time', '85.3s', 'trend', 'purple')}${kpi('In-flight', 0, 'loader', 'sky')}${kpi('Queue Depth', 2, 'inbox', 'orange')}</div>
+    return `<div class="kpis">${kpi('Emails Processed', 98000, 'mail', 'blue')}${kpi('Success Rate', '99.8%', 'checkc', 'green')}${kpi('Avg Time', '40.9s', 'clock', 'yellow')}${kpi('P95 Time', '85.3s', 'trend', 'purple')}${kpi('In-flight', 0, 'loader', 'sky')}${kpi('Queue Depth', 2, 'inbox', 'orange')}</div>
     <div class="row2"><div class="card pad"><h3>Hourly Processing Volume</h3><div class="sub">Last 24 hours</div><div class="chart" id="c-hour" style="height:300px;margin-top:6px"></div></div>
-    <div class="card pad"><h3>Circuit Breakers</h3><div class="sub">Service health</div>${['Azure Openai', 'Salesforce', 'Pineone'].map(s => `<div class="cb"><div class="a"><span><i></i>${s}</span><span>Half-Open</span></div><div class="b"><span>Failures:</span><span>Trips: 0</span></div></div>`).join('')}</div></div>
+    <div class="card pad"><h3>Circuit Breakers</h3><div class="sub">Service health</div>${['Azure Openai', 'ServiceNow', 'Pineone'].map(s => `<div class="cb"><div class="a"><span><i></i>${s}</span><span>Half-Open</span></div><div class="b"><span>Failures:</span><span>Trips: 0</span></div></div>`).join('')}</div></div>
     <div class="row11"><div class="card pad"><h3>Recent Cases</h3><div class="sub">Latest 10 processed emails</div><table class="t" style="margin-top:10px"><thead><tr><th>Case</th><th>Intent</th><th>Status</th><th style="text-align:right">Time</th></tr></thead><tbody>${rec.map(r => `<tr><td><a data-case="${r.c}" style="cursor:pointer">${r.c}</a></td><td>${esc(r.i)}</td><td>${statusPill(r.w)}</td><td style="text-align:right;color:#6b7280">${fsec(r.t)}</td></tr>`).join('')}</tbody></table></div>
     <div class="card pad"><h3>Category Distribution</h3><div class="sub">Email categories</div><div class="chart" id="c-cat" style="height:360px"></div></div></div>`;
   },
@@ -136,7 +137,7 @@ APP.pages.overview = {
     APP.chart($('#c-hour'), {
       grid: { left: 44, right: 20, top: 16, bottom: 30 },
       tooltip: Object.assign({ trigger: 'axis', axisPointer: { type: 'line', lineStyle: { type: 'dashed', color: '#9ca3af' } }, formatter: p => `<div>${p[0].axisValue}</div><div>${dotc('#3b82f6')}<b>${p[0].value}</b></div>` }, TT),
-      xAxis: Object.assign({ type: 'category', data: HLAB, boundaryGap: false }, AX), yAxis: { type: 'value', max: 100, interval: 20, axisLabel: { color: '#9ca3af', fontSize: 10 }, splitLine: SL },
+      xAxis: Object.assign({ type: 'category', data: HLAB, boundaryGap: false }, AX), yAxis: { type: 'value', max: Math.ceil(Math.max(...HOURLY, 20) / 20) * 20, interval: 20, axisLabel: { color: '#9ca3af', fontSize: 10 }, splitLine: SL },
       series: [{ type: 'line', smooth: true, data: HOURLY, symbol: 'circle', symbolSize: 5, lineStyle: { color: '#3b82f6', width: 2 }, itemStyle: { color: '#3b82f6' }, areaStyle: { color: 'rgba(59,130,246,.08)' } }]
     });
     const COL = ['#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#f97316', '#14b8a6', '#6366f1', '#3b82f6'];
@@ -150,11 +151,9 @@ APP.pages.overview = {
 };
 
 /* ---- Analytics ---- */
-const AN = { from: '2026-10-13', to: '2026-11-12', cat: '', team: '', sub: '', typ: '', gran: 'Daily' };
-const TOPCAT = [['Other', 2981, 0, '#6366f1'], ['Hardware Issue', 2570, 340, '#10b981'], ['De- Installation Request', 2413, 840, '#f59e0b'], ['Transaction Related Query', 1330, 540, '#ef4444'], ['EDC Machine Related Issue', 1100, 72, '#8b5cf6']];
-const TEAMS = [['Plutus Support', 1126, 38, 657], ['RTT', 0, 359, 737], ['FinOps', 0, 38, 275], ['Deinstallation', 0, 1263, 1046], ['VRM 1', 370, 24, 145], ['Stock', 0, 490, 388], ['TOPS – ACCOUNT CHA...', 0, 0, 38], ['Email Agent', 14, 20, 96], ['No Action Required', 0, 0, 0], ['BPCL RTT', 53, 175, 206]];
-const ESC = [['Deinstallation', 1263, '#ef4444'], ['Stock', 490, '#f97316'], ['RTT', 359, '#fb923c'], ['BPCL RTT', 175, '#eab308'], ['FinOps', 38, '#84cc16'], ['CS VAS', 28, '#22c55e'], ['Plutus Support', 38, '#14b8a6'], ['Email Agent', 20, '#06b6d4'], ['VRM 1', 24, '#3b82f6'], ['UPI Hub - Merchant', 12, '#6366f1']];
-const TOPSUB = [['Other', 2981, 0], ['Deinstallation', 2208, 705], ['EDC Machine not Working', 1044, 72], ['Paper Roll Reactive Request', 853, 247], ['Transaction/ Settlement report shared', 815, 431]];
+const AN = { from: '2026-12-01', to: '2026-12-16', cat: '', team: '', sub: '', typ: '', gran: 'Daily' };
+const AG = D.agg || { base: 1, topcat: [], teams: [], esc: [], topsub: [], deflTeams: [], rq: {} };
+const TOPCAT = AG.topcat, TEAMS = AG.teams, ESC = AG.esc, TOPSUB = AG.topsub;
 const uniq = k => [...new Set(R.map(r => r[k]).filter(Boolean))].sort();
 function anRange() {
   const a = dayStart(AN.from), b = dayStart(AN.to) + 86400000;
@@ -162,7 +161,7 @@ function anRange() {
   let f = 1;
   const m = R.filter(r => (!AN.cat || r.k === AN.cat) && (!AN.team || r.m === AN.team) && (!AN.sub || r.u === AN.sub) && (!AN.typ || r.y === AN.typ));
   if (AN.cat || AN.team || AN.sub || AN.typ) f = Math.max(m.length, 1) / R.length;
-  return { days, f, full: !AN.cat && !AN.team && !AN.sub && !AN.typ && AN.from === '2026-10-13' && AN.to === '2026-11-12' };
+  return { days, f, full: !AN.cat && !AN.team && !AN.sub && !AN.typ && AN.from === '2026-12-01' && AN.to === '2026-12-16' };
 }
 function group(days, g) {
   if (g === 'Daily') return days.map(x => ({ k: x.d.slice(5).replace('-', '/'), vol: x.vol, con: x.con, esc: x.esc, def: x.def }));
@@ -174,27 +173,29 @@ const mcard = (l, v, c, ic, t) => `<div class="card mc"><div><div class="l">${l}
 function anKpis() {
   const { days, f, full } = anRange();
   const tot = Math.round(days.reduce((s, x) => s + x.vol, 0) * f);
-  const inter = full ? 19140 : Math.round(tot * 19140 / 19511);
-  const auto = full ? 3170 : Math.round(days.reduce((s, x) => s + x.vol * x.con / 100, 0) * f);
-  const fcr = tot ? (full ? 16.3 : +(auto / tot * 100).toFixed(1)) : 0;
-  const defl = full ? 1735 : Math.round(days.reduce((s, x) => s + x.def, 0) * f);
-  const escr = tot ? (full ? 12.5 : +(days.reduce((s, x) => s + x.vol * x.esc, 0) / days.reduce((s, x) => s + x.vol, 0)).toFixed(1)) : 0;
-  const inM = [mcard('Coverage Volume', tot, inter + ' interactions', 'inbox', 'blue'), mcard('Interaction Vol.', inter, 'Excl. no-action', 'msg', 'indigo'), mcard('Auto Resolve', fcr + '%', auto + ' resolved', 'shield', 'green'), mcard('Deflections', defl, (tot ? (defl / tot * 100).toFixed(1) : 0) + '% successful', 'send', 'cyan'), mcard('Response Time (P95)', '137.5s', 'P90: 86.6s', 'clock', 'yellow'), mcard('Flow Completion', '50.3%', 'Completed / Total', 'checkc', 'teal'), mcard('Avg QRCs / Interaction', '1.02', 'Queries per session', 'list', 'purple')];
+  const inter = full ? 9646 : Math.round(tot * 9646 / 9833);
+  const auto = full ? 2163 : Math.round(days.reduce((s, x) => s + x.vol * x.con / 100, 0) * f);
+  const fcr = tot ? (full ? 22.0 : +(auto / tot * 100).toFixed(1)) : 0;
+  const defl = full ? 4685 : Math.round(days.reduce((s, x) => s + x.def, 0) * f);
+  const escr = tot ? (full ? 28.5 : +(days.reduce((s, x) => s + x.vol * x.esc, 0) / days.reduce((s, x) => s + x.vol, 0)).toFixed(1)) : 0;
+  const inM = [mcard('Coverage Volume', tot, inter + ' interactions', 'inbox', 'blue'), mcard('Interaction Vol.', inter, 'Excl. no-action', 'msg', 'indigo'), mcard('Auto Resolve', auto, fcr + '% resolved', 'shield', 'green'), mcard('Deflections', defl, (tot ? (defl / tot * 100).toFixed(1) : 0) + '% successful', 'send', 'cyan'), mcard('Response Time (P95)', '137.5s', 'P90: 86.6s', 'clock', 'yellow'), mcard('Flow Completion', '50.3%', 'Completed / Total', 'checkc', 'teal'), mcard('Avg QRCs / Interaction', '1.02', 'Queries per session', 'list', 'purple')];
   const outM = [mcard('Containment (FCR)', fcr + '%', 'First Contact Resolution', 'checkc', 'red'), mcard('Avg Handling Time', '60.8s', 'Completed cases', 'timer', 'sky'), mcard('Escalation Rate', escr + '%', 'Requires human agent', 'upright', 'green'), mcard('Fallback Rate', '0.0%', 'SOP fallback used', 'warn', 'green'), mcard('Case Accuracy', '90.4%', 'Correctly tagged cases', 'checksq', 'green'), mcard('Drop-off Rate', '0.0%', 'Pipeline errors', 'xc', 'green'), mcard('Repeat Rate', '0.0%', 'Same POS within 7 days', 'rot', 'orange'), mcard('No-Action Rate', '1.9%', 'Auto-generated emails', 'ban', 'grey')];
-  return { tot, html: `<div class="sec">INPUT METRICS</div><div class="mrow" style="grid-template-columns:repeat(7,1fr)">${inM.join('')}</div><div class="sec">OUTPUT METRICS</div><div class="mrow" style="grid-template-columns:repeat(8,1fr)">${outM.join('')}</div>` };
+  const dt = (AG.deflTeams || []).map(t => `<span style="display:inline-flex;gap:8px;align-items:center;background:#f3f4f6;border-radius:999px;padding:6px 14px;font-size:12.5px;color:#374151">${t[0] === 'Email Agent' ? 'Closed - Success' : t[0]}<b style="color:#0f172a">${nf(t[1])}</b></span>`).join('');
+  const defHtml = full ? `<div class="sec">EMAIL DEFLECTION &middot; 1 TO 16 DEC 2026</div><div class="mrow" style="grid-template-columns:repeat(6,1fr)">${[mcard('Total Rows', nf(tot), 'Email channel', 'inbox', 'blue'), mcard('Unique Cases', nf(AG.unique), 'After removing repeat rows', 'list', 'indigo'), mcard('Deflected', nf(defl), 'Handled without a draft reply', 'send', 'cyan'), mcard('Manual Handling', nf(tot - defl), 'Worked by the team', 'upright', 'orange'), mcard('Closed Status', nf(AG.closed), 'Closed - Success', 'checkc', 'green'), mcard('Deflection', (defl / tot * 100).toFixed(1) + '%', 'Deflected / total rows', 'shield', 'green')].join('')}</div><div class="card pad" style="margin-top:12px"><div style="font-size:12px;color:#6b7280;margin-bottom:10px">Deflected cases by team</div><div style="display:flex;flex-wrap:wrap;gap:8px">${dt}</div></div>` : '';
+  return { tot, html: `<div class="sec">INPUT METRICS</div><div class="mrow" style="grid-template-columns:repeat(7,1fr)">${inM.join('')}</div><div class="sec">OUTPUT METRICS</div><div class="mrow" style="grid-template-columns:repeat(8,1fr)">${outM.join('')}</div>${defHtml}` };
 }
 function sel(id, label, opts, val) { return `<select class="inp sel" id="${id}" style="width:auto;min-width:130px"><option value="">${label}</option>${opts.map(o => `<option${o === val ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`; }
 APP.pages.analytics = {
   title: 'Analytics',
   render() {
-    return `<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><h1 style="margin:0;font-size:22px">Business Analytics</h1><div style="color:#6b7280;font-size:13px;margin-top:2px">Support Bot KPIs · Email Channel <span id="an-total">(19,511 total cases)</span></div></div><button class="btn" id="an-exp">${I('download', 16)} Export ${I('down', 14)}</button></div>
+    return `<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><h1 style="margin:0;font-size:22px">Business Analytics</h1><div style="color:#6b7280;font-size:13px;margin-top:2px">Support Bot KPIs · Email Channel <span id="an-total">(9,833 total cases)</span></div></div><button class="btn" id="an-exp">${I('download', 16)} Export ${I('down', 14)}</button></div>
     <div class="card pad" style="margin:16px 0"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:11px;letter-spacing:.07em;color:#9ca3af">PERIOD</span>${['Today', '7 Days', '30 Days', 'MTD'].map(b => `<button class="btn sm" data-p="${b}" style="background:#f3f4f6;border-color:#f3f4f6;font-size:12px">${b}</button>`).join('')}<input class="inp" type="date" id="an-from" value="${AN.from}" style="width:160px"><span style="color:#9ca3af">to</span><input class="inp" type="date" id="an-to" value="${AN.to}" style="width:160px"></div>
     <div style="display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap">${sel('an-ch', 'Email', ['Email'], '')}${sel('an-typ', 'Case Type', uniq('y'), AN.typ)}${sel('an-cat', 'Category', uniq('k'), AN.cat)}${sel('an-sub', 'Subcategory', uniq('u'), AN.sub)}${sel('an-team', 'Team', uniq('m'), AN.team)}<span style="flex:1"></span><div class="seg" id="an-gran">${['Daily', 'Weekly', 'Monthly'].map(g => `<button class="${g === AN.gran ? 'on' : ''}">${g}</button>`).join('')}</div><button class="btn" id="an-ref" style="width:40px;padding:0;justify-content:center">${I('refresh', 16)}</button></div></div>
     <div id="an-kpi"></div>
     <div class="row2" style="margin:20px 0 24px"><div class="card pad"><h3>Containment &amp; Escalation Trend</h3><div class="sub" id="an-subt">${AN.gran.toLowerCase()} view</div><div class="chart" id="c-trend" style="height:340px"></div></div><div class="card pad"><h3>Response Latency</h3><div class="sub">Percentile distribution</div><div class="chart" id="c-lat" style="height:340px"></div></div></div>
     <div class="row11"><div class="card pad"><h3>Top Categories by FCR</h3><div class="sub">Category resolution breakdown</div><div class="chart" id="c-topcat" style="height:330px"></div></div><div class="card pad"><h3>Team Distribution</h3><div class="sub">Assignment &amp; resolution by team</div><div class="chart" id="c-team" style="height:330px"></div></div></div>
     <div class="card pad" style="margin-bottom:24px"><h3>Peak Hour Analysis</h3><div class="sub">7-day hourly volume heatmap</div><div style="margin:12px 0"><span style="background:#fee2e2;color:#b91c1c;border-radius:999px;padding:5px 14px;font-size:12.5px">${I('zap', 14)} Peak: Wednesday 16:00 (502 cases)</span></div><div class="chart" id="c-heat" style="height:290px"></div></div>
-    <div class="row11"><div class="card pad"><h3>Escalation Breakdown</h3><div class="sub">Cases requiring human agent, by team</div><div style="font-size:12px;color:#6b7280;margin-top:10px">Total escalated: <b style="color:#111">2447</b> across 10 teams</div><div class="chart" id="c-esc" style="height:260px"></div></div><div class="card pad"><h3>Top Subcategories by FCR</h3><div class="sub">First Contact Resolution rates</div><div id="an-subs"></div></div></div>`;
+    <div class="row11"><div class="card pad"><h3>Escalation Breakdown</h3><div class="sub">Cases requiring human agent, by team</div><div style="font-size:12px;color:#6b7280;margin-top:10px">Total escalated: <b style="color:#111">2798</b> across 10 teams</div><div class="chart" id="c-esc" style="height:260px"></div></div><div class="card pad"><h3>Top Subcategories by FCR</h3><div class="sub">First Contact Resolution rates</div><div id="an-subs"></div></div></div>`;
   },
   mount() {
     const draw = () => {
@@ -210,12 +211,12 @@ APP.pages.analytics = {
         series: [ser('Containment Rate', 'con', '#10b981', { areaStyle: { color: 'rgba(16,185,129,.08)' } }), ser('Escalation Rate', 'esc', '#ef4444'), ser('Successful Deflections', 'def', '#06b6d4', { yAxisIndex: 1, symbol: 'none' }), ser('Volume', 'vol', '#9ca3af', { yAxisIndex: 1, symbol: 'none', lineStyle: { color: '#9ca3af', width: 1.5, type: 'dashed' } })].map(s => s)
       });
       APP.chart($('#c-lat'), { grid: { left: 52, right: 16, top: 24, bottom: 30 }, tooltip: Object.assign({ trigger: 'axis' }, TT), xAxis: Object.assign({ type: 'category', data: ['P90', 'P95', 'P99'] }, AX, { axisLabel: { color: '#374151', fontSize: 11, fontWeight: 600 } }), yAxis: { type: 'value', max: 350, interval: 50, axisLabel: { color: '#9ca3af', fontSize: 10, formatter: v => v === 0 ? '0ms' : v + '.0s' }, splitLine: SL }, series: [{ type: 'bar', barWidth: 46, label: { show: true, position: 'top', formatter: p => p.value + 's', color: '#6b7280', fontSize: 10 }, data: [{ value: 86.6, itemStyle: { color: '#3b82f6' } }, { value: 137.5, itemStyle: { color: '#f59e0b' } }, { value: 341.4, itemStyle: { color: '#ef4444' } }] }] });
-      const sc = v => Math.round(v * (k.tot / 19511));
+      const sc = v => Math.round(v * (k.tot / AG.base));
       const cs = TOPCAT;
       APP.chart($('#c-topcat'), {
         grid: { left: 48, right: 10, top: 36, bottom: 70 }, tooltip: Object.assign({ trigger: 'axis', axisPointer: { type: 'line', lineStyle: { type: 'dashed' } }, formatter: p => `<b>${p[0].axisValue}</b><div>${dotc('#f59e0b')}Total: <b>${p[0].value}</b></div><div>${dotc('#f59e0b')}FCR: <b>${p[1].value}</b></div>` }, TT),
         legend: { top: 0, data: ['Total', 'FCR'], itemWidth: 24, itemHeight: 10, textStyle: { fontSize: 10 } },
-        xAxis: Object.assign({ type: 'category', data: cs.map(c => c[0].replace('Transaction Related Query', 'Transaction Relate...').replace('EDC Machine Related Issue', 'EDC Machine Relate...')) }, AX, { axisLabel: { color: '#9ca3af', fontSize: 10, rotate: 30 } }), yAxis: { type: 'value', max: 3000, interval: 500, axisLabel: { color: '#9ca3af', fontSize: 10 }, splitLine: SL },
+        xAxis: Object.assign({ type: 'category', data: cs.map(c => c[0].replace('Transaction Related Query', 'Transaction Relate...').replace('EDC Machine Related Issue', 'EDC Machine Relate...')) }, AX, { axisLabel: { color: '#9ca3af', fontSize: 10, rotate: 30 } }), yAxis: { type: 'value', max: 2000, interval: 500, axisLabel: { color: '#9ca3af', fontSize: 10 }, splitLine: SL },
         series: [{ name: 'Total', type: 'bar', barWidth: 28, barGap: '-10%', data: cs.map(c => ({ value: sc(c[1]), itemStyle: { color: c[3], opacity: .3 } })), itemStyle: { color: '#5470c6' } }, { name: 'FCR', type: 'bar', barWidth: 28, data: cs.map(c => ({ value: sc(c[2]), itemStyle: { color: c[3] } })), itemStyle: { color: '#91cc75' } }]
       });
       const tm = TEAMS.slice().reverse();
@@ -233,8 +234,8 @@ APP.pages.analytics = {
     const bind = (id, key) => { const e = $('#' + id); if (e) e.onchange = () => { AN[key] = e.value; draw(); }; };
     bind('an-from', 'from'); bind('an-to', 'to'); bind('an-cat', 'cat'); bind('an-team', 'team'); bind('an-sub', 'sub'); bind('an-typ', 'typ');
     $$('#an-gran button').forEach(b => b.onclick = () => { AN.gran = b.textContent; $$('#an-gran button').forEach(x => x.classList.toggle('on', x === b)); draw(); });
-    $$('[data-p]').forEach(b => b.onclick = () => { const e = '2026-11-12'; const m = { 'Today': e, '7 Days': '2026-11-06', '30 Days': '2026-10-14', 'MTD': '2026-11-01' }; AN.from = m[b.dataset.p]; AN.to = e; $('#an-from').value = AN.from; $('#an-to').value = AN.to; draw(); });
-    $('#an-ref').onclick = () => { Object.assign(AN, { from: '2026-10-13', to: '2026-11-12', cat: '', team: '', sub: '', typ: '', gran: 'Daily' }); APP.pages.analytics && route(); };
+    $$('[data-p]').forEach(b => b.onclick = () => { const e = '2026-12-17'; const m = { 'Today': e, '7 Days': '2026-12-11', '30 Days': '2026-11-18', 'MTD': '2026-12-01' }; AN.from = m[b.dataset.p]; AN.to = e; $('#an-from').value = AN.from; $('#an-to').value = AN.to; draw(); });
+    $('#an-ref').onclick = () => { Object.assign(AN, { from: '2026-12-01', to: '2026-12-16', cat: '', team: '', sub: '', typ: '', gran: 'Daily' }); APP.pages.analytics && route(); };
     $('#an-exp').onclick = () => { const { days } = anRange(); APP.csv('analytics_daily.csv', [['date', 'volume', 'containment_pct', 'escalation_pct', 'deflections'], ...days.map(x => [x.d, x.vol, x.con, x.esc, x.def])]); };
     draw();
   }

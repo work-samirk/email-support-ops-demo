@@ -18,7 +18,7 @@ Contains REAL merchant data from the two Case Report files (approved by Samir Kh
 - Raw email bodies: only the three pending cases (from the screenshots). Other cases show a note, since the export has no email body.
 
 ## Not in the screenshots (made up, simple)
-Live Feed, File Upload, and the Real-Time Monitoring, Exception, Daily and Weekly tabs of Reports. Modify Response, Park to SF and Approve & Send only change the local demo state and show a toast. Downloads export CSV.
+Live Feed, File Upload, and the Real-Time Monitoring, Exception, Daily and Weekly tabs of Reports. Modify Response, Park to ServiceNow and Approve & Send only change the local demo state and show a toast. Downloads export CSV.
 
 ## Demo clock
 The page clock starts at 12 Nov 2026 23:17:00 IST (like the first screenshot) and then runs in real time, so "waiting" times and "Updated" match the screenshots.
